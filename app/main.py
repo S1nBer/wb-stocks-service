@@ -177,6 +177,7 @@ async def index() -> str:
     <style>body{{font-family:system-ui;margin:2rem}}table{{border-collapse:collapse}}td,th{{border:1px solid #ccc;padding:4px 8px}}</style>
     </head><body>
     <h1>Сервис остатков WB</h1>
+    <button onclick="fetch('/run-now', {{method:'POST'}}).then(()=>location.reload())" style="padding:10px 20px; font-size:16px; cursor:pointer; margin-bottom:20px;">Запустить проход сейчас</button>
     <p><b>Последний проход:</b> {snap.started_at} — {snap.finished_at}</p>
     <p><b>Режим:</b> {snap.mode}</p>
     <p><b>Всего товаров:</b> {snap.total_items}</p>
@@ -192,6 +193,21 @@ async def index() -> str:
 @app.get("/health")
 async def health() -> dict:
     return {"ok": True, "mapping_size": len(barcode_to_chrt)}
+
+@app.post("/run-now")
+async def run_now():
+    wh_id = await ensure_warehouse_id()
+    if not wh_id:
+        return {"ok": False, "error": "WAREHOUSE_ID is not set"}
+    
+    res = await run_pass(wh_id)
+    await state.set_last(res)
+    return {
+        "ok": True, 
+        "mode": res.mode, 
+        "updated": res.updated, 
+        "failed": len(res.failed)
+    }
 
 
 if __name__ == "__main__":
