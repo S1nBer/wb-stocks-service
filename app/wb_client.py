@@ -82,3 +82,28 @@ class WBClient:
         url = f"{self.settings.marketplace_api_base}/api/v3/stocks/{warehouse_id}"
         body = {"stocks": items}
         return await self._request("PUT", url, body)
+
+    async def get_new_orders(self) -> list[dict]:
+        url = f"{self.settings.marketplace_api_base}/api/v3/orders/new"
+        resp = await self._request("GET", url)
+        if resp.status_code == 200:
+            return resp.json().get("orders", [])
+        return []
+
+    async def set_order_sgtin(self, order_id: int, sgtin: str) -> httpx.Response:
+        url = f"{self.settings.marketplace_api_base}/api/v3/orders/{order_id}/meta/sgtin"
+        clean_sgtin = sgtin.replace('\u001d', '').strip()
+        body = {"sgtins": [clean_sgtin]}
+        return await self._request("PUT", url, body)
+
+    async def create_supply(self, name: str) -> str:
+        url = f"{self.settings.marketplace_api_base}/api/v3/supplies"
+        body = {"name": name}
+        resp = await self._request("POST", url, body)
+        resp.raise_for_status()
+        return resp.json().get("id")
+
+    async def add_orders_to_supply(self, supply_id: str, order_ids: list[int]) -> httpx.Response:
+        url = f"{self.settings.marketplace_api_base}/api/marketplace/v3/supplies/{supply_id}/orders"
+        body = {"orders": order_ids}
+        return await self._request("PATCH", url, body)
